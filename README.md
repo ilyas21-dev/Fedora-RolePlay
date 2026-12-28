@@ -14,6 +14,14 @@ The code is intended to follow PC SA-MP / open.mp behaviour wherever network com
 
 The repository is maintained as source code. It does **not** include Rockstar game binaries, the full game data or commercial fonts. Those files must come from a copy of the game that you are entitled to use.
 
+## Fedora City RP integration
+
+The launcher has separate Fedora City **Player Center** and **Administrator Center** destinations. Both remain explicitly unconfigured until a real backend is supplied; they do not simulate server status, account data, news, monitoring, or download availability. The existing server browser, game client, voice features, mods, and settings remain separate.
+
+Backend contracts and data models live under `app/src/main/java/com/sampmobile/launcher/fedora/api/`. Player and administrator APIs are separate, and administrator calls require a backend-issued in-memory session. The server must authorize every administrator request. The Android app does not execute Termux shell commands or contain server credentials.
+
+Resource metadata requires HTTPS URLs, safe resource IDs, byte sizes, and SHA-256 hashes. `ResourceDownloadManager` downloads to app-private storage, rejects redirects, checks available space, verifies exact size and hash before publishing a file, and never extracts archives. No Fedora City backend URL or resource manifest is configured in this repository yet.
+
 ## Build it
 
 For routine builds, start with **`build_tool.bat`** in the repository root. It opens a bilingual menu and guides you through the available tasks:

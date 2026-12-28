@@ -64,6 +64,8 @@ import com.sampmobile.launcher.ui.adapter.ServerAdapter;
 import com.sampmobile.launcher.ui.fragment.ModsManagerFragment;
 import com.sampmobile.launcher.ui.fragment.SettingsPageFragment;
 import com.sampmobile.launcher.ui.widget.GtaTabStrip;
+import com.sampmobile.launcher.fedora.AdminCenterFragment;
+import com.sampmobile.launcher.fedora.PlayerCenterFragment;
 import com.sampmobile.launcher.utils.BundledGamedata;
 import com.sampmobile.launcher.utils.ClientSettings;
 import com.sampmobile.launcher.utils.GameDataImporter;
@@ -84,11 +86,15 @@ public class MainActivity extends AppCompatActivity
     private static final int PAGE_SERVERS = 0;
     private static final int PAGE_MODS = 1;
     private static final int PAGE_SETTINGS = 2;
+    private static final int PAGE_PLAYER_CENTER = 3;
+    private static final int PAGE_ADMIN_CENTER = 4;
     private static final String STATE_CURRENT_PAGE = "state_current_page";
     private static final String STATE_CURRENT_TAB = "state_current_tab";
 
     private static final String TAG_MODS = "frag_mods";
     private static final String TAG_SETTINGS = "frag_settings";
+    private static final String TAG_PLAYER_CENTER = "frag_player_center";
+    private static final String TAG_ADMIN_CENTER = "frag_admin_center";
 
     private static final int[] SERVER_TAB_MODES = {
             ServerAdapter.MODE_FAVORITES,
@@ -306,7 +312,7 @@ public class MainActivity extends AppCompatActivity
                 }
             }
             int page = savedInstanceState.getInt(STATE_CURRENT_PAGE, PAGE_SERVERS);
-            if (page == PAGE_MODS || page == PAGE_SETTINGS) {
+            if (page >= PAGE_SERVERS && page <= PAGE_ADMIN_CENTER) {
                 showPage(page);
             }
         }
@@ -577,12 +583,16 @@ public class MainActivity extends AppCompatActivity
         pageViews = new View[]{
                 findViewById(R.id.page_servers),
                 findViewById(R.id.page_mods),
-                findViewById(R.id.page_settings)
+                findViewById(R.id.page_settings),
+                findViewById(R.id.page_player_center),
+                findViewById(R.id.page_admin_center)
         };
         navItems = new ViewGroup[]{
                 findViewById(R.id.nav_servers),
                 findViewById(R.id.nav_mods),
-                findViewById(R.id.nav_settings)
+                findViewById(R.id.nav_settings),
+                findViewById(R.id.nav_player_center),
+                findViewById(R.id.nav_admin_center)
         };
         navIndicator = findViewById(R.id.nav_indicator);
         for (int i = 0; i < navItems.length; i++) {
@@ -885,18 +895,44 @@ public class MainActivity extends AppCompatActivity
     }
 
     private Fragment ensurePageFragment(int page) {
-        String tag = page == PAGE_MODS ? TAG_MODS : TAG_SETTINGS;
+        String tag;
+        int containerId;
+        Fragment created;
+        switch (page) {
+            case PAGE_MODS:
+                tag = TAG_MODS;
+                containerId = R.id.page_mods;
+                created = new ModsManagerFragment();
+                break;
+            case PAGE_SETTINGS:
+                tag = TAG_SETTINGS;
+                containerId = R.id.page_settings;
+                created = new SettingsPageFragment();
+                break;
+            case PAGE_PLAYER_CENTER:
+                tag = TAG_PLAYER_CENTER;
+                containerId = R.id.page_player_center;
+                created = new PlayerCenterFragment();
+                break;
+            case PAGE_ADMIN_CENTER:
+                tag = TAG_ADMIN_CENTER;
+                containerId = R.id.page_admin_center;
+                created = new AdminCenterFragment();
+                break;
+            default:
+                throw new IllegalArgumentException("Page does not host a fragment: " + page);
+        }
         FragmentManager fm = getSupportFragmentManager();
         Fragment frag = fm.findFragmentByTag(tag);
         if (frag == null && !fm.isStateSaved()) {
-            frag = page == PAGE_MODS ? new ModsManagerFragment() : new SettingsPageFragment();
+            frag = created;
             if (page == PAGE_SETTINGS && settingsBuilder != null) {
                 ((SettingsPageFragment) frag).setPrebuiltView(settingsBuilder.finish());
                 settingsBuilder = null;
             }
             fm.beginTransaction()
                     .setReorderingAllowed(true)
-                    .add(page == PAGE_MODS ? R.id.page_mods : R.id.page_settings, frag, tag)
+                    .add(containerId, frag, tag)
                     .commitNowAllowingStateLoss();
         }
         return frag;
@@ -943,6 +979,10 @@ public class MainActivity extends AppCompatActivity
     public void onThemeColorChanged(int accentColor) {
         LauncherThemeManager.applyThemeToTree(findViewById(R.id.nav_rail), accentColor);
         LauncherThemeManager.applyThemeToTree(findViewById(R.id.page_servers), accentColor);
+        View playerCenter = findViewById(R.id.page_player_center);
+        View adminCenter = findViewById(R.id.page_admin_center);
+        if (playerCenter != null) LauncherThemeManager.applyThemeToTree(playerCenter, accentColor);
+        if (adminCenter != null) LauncherThemeManager.applyThemeToTree(adminCenter, accentColor);
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setColorSchemeColors(accentColor);
         }
